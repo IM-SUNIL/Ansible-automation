@@ -1,0 +1,46 @@
+---
+# This playbook automates basic system configuration tasks.
+# It targets all hosts defined in the inventory file.
+- name: Automate basic system configuration (Packages, Users, Services)
+  hosts: all
+  become: yes # Escalates privileges to root (sudo) required for system changes
+
+  # Variables make the playbook reusable and easier to maintain
+  vars:
+    admin_user: developer
+    essential_packages:
+      - curl
+      - git
+      - ufw
+      - nginx
+
+  tasks:
+    # TASK 1: Package Management
+    # The 'package' module abstracts the OS package manager (apt, yum, etc.)
+    - name: Ensure essential packages are installed
+      ansible.builtin.package:
+        name: "{{ item }}"
+        state: present # 'present' ensures it's installed, 'latest' ensures it's updated
+      loop: "{{ essential_packages }}"
+      tags: [packages]
+
+    # TASK 2: User Management
+    # The 'user' module manages user accounts and their properties
+    - name: Ensure admin user '{{ admin_user }}' exists
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        state: present
+        shell: /bin/bash
+        create_home: yes
+        groups: sudo # Adds the user to the sudo group for administrative access
+        append: yes
+      tags: [users]
+
+    # TASK 3: Service Management
+    # The 'service' module manages system services (systemd, sysvinit, etc.)
+    - name: Ensure Nginx service is running and enabled to start on boot
+      ansible.builtin.service:
+        name: nginx
+        state: started # Ensures the service is currently running
+        enabled: yes   # Ensures the service starts automatically on system boot
+      tags: [services]
